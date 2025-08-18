@@ -1,0 +1,25 @@
+from sqlalchemy import create_engine
+from sqlalchemy.ext.declarative import declarative_base
+from sqlalchemy.orm import sessionmaker
+import os
+from dotenv import load_dotenv
+from urllib.parse import quote_plus
+
+load_dotenv()
+
+password = str(os.getenv("DB_PASSWORD", ""))  # Ensure it's always a string
+user = os.getenv("DB_USER", "postgres")
+host = os.getenv("DB_HOST")
+db_name = os.getenv("DB_NAME", "postgres")
+
+DATABASE_URL = f"postgresql://{user}:{quote_plus(password)}@{host}:5432/{db_name}?sslmode=require"
+engine = create_engine(
+    DATABASE_URL,
+    connect_args={"options": "-c timezone=utc"}  # optional
+)
+
+# Session
+SessionLocal = sessionmaker(autocommit=False, autoflush=False, bind=engine)
+
+# Base class for models
+Base = declarative_base()

@@ -1,0 +1,80 @@
+from pydantic import BaseModel, EmailStr
+from datetime import datetime
+from typing import Optional
+import uuid
+
+# Base schemas
+class DevotionalBase(BaseModel):
+    scripture_verse: str
+    reflection: str
+    prayer: str
+
+class DevotionalCreate(DevotionalBase):
+    pass
+
+class DevotionalUpdate(DevotionalBase):
+    scripture_verse: Optional[str] = None
+    reflection: Optional[str] = None
+    prayer: Optional[str] = None
+
+class DevotionalResponse(BaseModel):
+    id: int
+    scripture_verse: str
+    reflection: str
+    prayer: str
+    created_at: datetime
+    user_id: Optional[uuid.UUID] = None
+    user: Optional["UserResponse"] = None  
+    
+    class Config:
+        from_attributes = True
+
+class UserBase(BaseModel):
+    username: str
+    email: EmailStr
+
+class UserCreate(UserBase):
+    password: str
+
+class UserUpdate(BaseModel):
+    username: Optional[str] = None
+    email: Optional[EmailStr] = None
+    password: Optional[str] = None
+
+class UserLogin(BaseModel):
+    username: str  # Can be username or email
+    password: str
+
+class UserResponse(BaseModel):
+    id: uuid.UUID
+    username: str
+    email: str
+    created_at: datetime
+    
+    class Config:
+        from_attributes = True
+
+class Token(BaseModel):
+    access_token: str
+    token_type: str = "bearer"
+
+class TokenData(BaseModel):
+    username: Optional[str] = None
+    user_id: Optional[uuid.UUID] = None
+
+class ErrorResponse(BaseModel):
+    detail: str
+    error_code: Optional[str] = None
+
+class MessageResponse(BaseModel):
+    message: str
+    success: bool = True
+
+# Statistics schemas (optional - for future use)
+class DevotionalStats(BaseModel):
+    total_entries: int
+    entries_this_month: int
+    current_streak: int
+    longest_streak: int
+
+DevotionalResponse.model_rebuild()

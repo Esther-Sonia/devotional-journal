@@ -1,0 +1,23 @@
+import { BrowserRouter as Router, Routes, Route } from "react-router-dom";
+import Navbar from "./components/Navbar";
+import Dashboard from "./pages/Dashboard";
+import NewEntry from "";
+import Register from "./pages/Register";
+import ViewEntry from "./pages/ViewEntry";
+
+export default function App() {
+  return (
+    <Router>
+      <Navbar />
+      <div className="p-4">
+        <Routes>
+          <Route path="/" element={<Dashboard />} />
+          <Route path="/dashboard" element={<Dashboard />} />
+          <Route path="/new" element={<NewEntry />} />
+          <Route path="/register" element={<Register />} />
+          <Route path="/entry/:id" element={<ViewEntry />} />
+        </Routes>
+      </div>
+    </Router>
+  );
+}
