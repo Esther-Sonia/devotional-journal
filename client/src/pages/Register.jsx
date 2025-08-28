@@ -23,9 +23,9 @@ function Register() {
     const userData = localStorage.getItem('currentUser');
     if (token && userData) {
       try {
-        setCurrentUser(JSON.parse(userData));
+        const parsedUser = JSON.parse(userData);
+        setCurrentUser(parsedUser);
         setIsLoggedIn(true);
-        fetchCurrentUser(); 
       } catch (error) {
         console.error('Error parsing user data:', error);
         localStorage.removeItem('authToken');
@@ -43,7 +43,7 @@ function Register() {
         throw new Error('No authentication token found');
       }
 
-      const response = await fetch('/api/auth/me', {
+      const response = await fetch('http://127.0.0.1:8000/auth/me', {
         method: 'GET',
         headers: {
           'Authorization': `Bearer ${token}`,
@@ -63,13 +63,22 @@ function Register() {
       }
 
       const userData = await response.json();
-      setCurrentUser(userData);
       
-      localStorage.setItem('currentUser', JSON.stringify(userData));
+      // Ensure the data has the right structure
+      const completeUserData = {
+        ...userData,
+        created_at: userData.created_at || new Date().toISOString(),
+        last_login: userData.last_login || new Date().toISOString(),
+        is_active: userData.is_active !== undefined ? userData.is_active : true
+      };
+      
+      setCurrentUser(completeUserData);
+      localStorage.setItem('currentUser', JSON.stringify(completeUserData));
       
     } catch (err) {
       console.error('Error fetching user data:', err);
       
+      // Fall back to cached data if available
       const cachedUserData = localStorage.getItem('currentUser');
       if (cachedUserData) {
         try {
@@ -123,6 +132,26 @@ function Register() {
     return true;
   };
 
+  const createDemoUser = (isRegistering = false) => {
+    const currentDate = new Date().toISOString();
+    const userData = {
+      id: 'demo-user-' + Date.now(),
+      username: isRegistering ? formData.username : (formData.email.split('@')[0] || 'user'),
+      email: formData.email,
+      created_at: currentDate,
+      last_login: currentDate,
+      is_active: true
+    };
+
+    const token = 'demo-token-' + Date.now();
+    
+    // Store in localStorage (note: this is just for demo, not for production use)
+    localStorage.setItem('currentUser', JSON.stringify(userData));
+    localStorage.setItem('authToken', token);
+    
+    return userData;
+  };
+
   const handleSubmit = async (e) => {
     e.preventDefault();
 
@@ -139,7 +168,11 @@ function Register() {
       const endpoint = isLogin ? '/auth/login' : '/auth/register';
       const payload = isLogin 
         ? { username: formData.email, password: formData.password } 
-        : { username: formData.username, email: formData.email, password: formData.password };
+        : { 
+            username: formData.username, 
+            email: formData.email, 
+            password: formData.password 
+          };
 
       const response = await fetch(`http://127.0.0.1:8000${endpoint}`, {
         method: 'POST',
@@ -154,49 +187,57 @@ function Register() {
         throw new Error(errorData.detail || errorData.message || `Server error: ${response.status}`);
       }
 
-      const userData = await response.json();
+      const responseData = await response.json();
 
-      localStorage.setItem('currentUser', JSON.stringify(userData));
-      localStorage.setItem('authToken', userData.token || 'demo-token');
+      if (isLogin) {
+        // Handle login response - your backend returns { access_token, token_type, user }
+        const completeUserData = {
+          ...responseData.user,
+          created_at: responseData.user.created_at || new Date().toISOString(),
+          last_login: new Date().toISOString(),
+          is_active: true
+        };
 
-      setSuccess(isLogin ? 'Login successful!' : 'Registration successful!');
-      setCurrentUser(userData);
-      setIsLoggedIn(true);
+        localStorage.setItem('currentUser', JSON.stringify(completeUserData));
+        localStorage.setItem('authToken', responseData.access_token);
 
-      setTimeout(() => {
-        window.location.href = '/profile';
-      }, 1000);
+        setSuccess('Login successful!');
+        setCurrentUser(completeUserData);
+        setIsLoggedIn(true);
+      } else {
+        // Handle registration response - your backend returns user data directly
+        setSuccess('Registration successful! Please sign in.');
+        
+        // Switch to login mode after successful registration
+        setIsLogin(true);
+        
+        // Clear form but keep email for convenience
+        setFormData({
+          username: '',
+          email: formData.email, // Keep email for easy login
+          password: '',
+          confirmPassword: ''
+        });
+      }
 
     } catch (error) {
       console.error('Auth Error:', error);
 
-      if (error.message.includes('Server error') || error.message.includes('Failed to fetch')) {
+      // Demo mode fallback
+      if (error.message.includes('Server error') || error.message.includes('Failed to fetch') || error.message.includes('NetworkError')) {
         if (isLogin) {
-          const userData = {
-            id: 'demo-user-' + Date.now(),
-            username: formData.email.split('@')[0], 
-            email: formData.email,
-            created_at: new Date().toISOString()
-          };
-
-          localStorage.setItem('currentUser', JSON.stringify(userData));
-          localStorage.setItem('authToken', 'demo-token-' + Date.now());
-
+          // Demo login
+          const userData = createDemoUser(false);
           setCurrentUser(userData);
           setIsLoggedIn(true);
           setSuccess('Login successful! (Demo mode)');
-
-          setTimeout(() => {
-            window.location.href = '/profile';
-          }, 1000);
-
         } else {
+          // Demo registration
           setSuccess('Registration successful! (Demo mode) Please sign in.');
           setIsLogin(true);
-
           setFormData({
             username: '',
-            email: '',
+            email: formData.email,
             password: '',
             confirmPassword: ''
           });
@@ -224,8 +265,8 @@ function Register() {
   const handleLogout = async () => {
     try {
       const token = localStorage.getItem('authToken');
-      if (token) {
-        await fetch('/api/auth/logout', {
+      if (token && !token.startsWith('demo-token')) {
+        await fetch('http://127.0.0.1:8000/auth/logout', {
           method: 'POST',
           headers: {
             'Authorization': `Bearer ${token}`,
@@ -315,7 +356,7 @@ function Register() {
                       <User className="w-6 h-6 text-white" />
                     </div>
                     <div className="flex-1">
-                      <p className="font-bold text-white text-lg">{currentUser?.username}</p>
+                      <p className="font-bold text-white text-lg">{currentUser?.username || 'N/A'}</p>
                       <p className="text-amber-200 text-sm font-medium">Username</p>
                     </div>
                   </div>
@@ -327,7 +368,7 @@ function Register() {
                       <Mail className="w-6 h-6 text-white" />
                     </div>
                     <div className="flex-1">
-                      <p className="font-bold text-white text-lg break-all">{currentUser?.email}</p>
+                      <p className="font-bold text-white text-lg break-all">{currentUser?.email || 'N/A'}</p>
                       <p className="text-amber-200 text-sm font-medium">Email Address</p>
                     </div>
                   </div>
@@ -378,6 +419,15 @@ function Register() {
                 Logout
               </button>
             </div>
+
+            {/* Debug Info (only in demo mode) */}
+            {currentUser?.id?.startsWith('demo-user') && (
+              <div className="mt-6 p-4 bg-blue-500/20 backdrop-blur-sm rounded-xl border border-blue-400/30">
+                <p className="text-blue-100 text-sm text-center">
+                  🔧 Demo Mode - User data stored in memory
+                </p>
+              </div>
+            )}
 
             {/* Inspirational Quote */}
             <div className="mt-8 text-center">
@@ -439,7 +489,7 @@ function Register() {
           )}
 
           {/* Form */}
-          <form onSubmit={handleSubmit} className="space-y-6">
+          <div className="space-y-6">
             {/* Username Field (Register only) */}
             {!isLogin && (
               <div className="group">
@@ -538,7 +588,7 @@ function Register() {
 
             {/* Submit Button */}
             <button
-              type="submit"
+              onClick={handleSubmit}
               disabled={isLoading}
               className="group relative w-full overflow-hidden bg-white/20 backdrop-blur-sm text-white py-4 px-8 rounded-xl font-bold text-xl shadow-xl hover:bg-white/30 transition-all duration-500 transform hover:scale-105 disabled:opacity-50 disabled:cursor-not-allowed disabled:hover:scale-100 border-2 border-white/40"
             >
@@ -556,7 +606,7 @@ function Register() {
                 )}
               </span>
             </button>
-          </form>
+          </div>
 
           {/* Toggle Mode */}
           <div className="mt-8 text-center">
@@ -583,18 +633,6 @@ function Register() {
       </div>
     </div>
   );
-}
-
-function formatDate(dateString) {
-  try {
-    return new Date(dateString).toLocaleDateString('en-US', {
-      year: 'numeric',
-      month: 'long',
-      day: 'numeric',
-    });
-  } catch (error) {
-    return 'Invalid date';
-  }
 }
 
 export default Register;

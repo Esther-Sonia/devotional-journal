@@ -26,8 +26,8 @@ function NewEntry() {
       const existingEntries = JSON.parse(localStorage.getItem('devotionalEntries') || '[]');
       const newEntry = {
         ...entry,
-        id: Date.now(),
-        created_at: new Date().toISOString()
+        id: entry.id || Date.now(),
+        created_at: entry.created_at || new Date().toISOString()
       };
       existingEntries.push(newEntry);
       localStorage.setItem('devotionalEntries', JSON.stringify(existingEntries));
@@ -54,15 +54,17 @@ function NewEntry() {
     
     try {
       const token = localStorage.getItem('authToken');
+      const isValidToken = token && token !== 'demo-token' && !token.startsWith('demo-token');
+      
       const headers = {
         'Content-Type': 'application/json',
       };
       
-      if (token && token !== 'demo-token' && !token.startsWith('demo-token')) {
+      if (isValidToken) {
         headers['Authorization'] = `Bearer ${token}`;
       }
 
-      const endpoint = token && token !== 'demo-token' && !token.startsWith('demo-token') 
+      const endpoint = isValidToken 
         ? 'http://127.0.0.1:8000/devotionals/' 
         : 'http://127.0.0.1:8000/devotionals/anonymous';
 
@@ -82,8 +84,17 @@ function NewEntry() {
       }
 
       const savedEntry = await response.json();
+      console.log('API Response:', savedEntry);
       
-      saveToLocalStorage(savedEntry);
+      // Save to localStorage for immediate viewing
+      const entryForStorage = {
+        ...savedEntry,
+        scripture_verse: savedEntry.scripture_verse || formData.scripture,
+        reflection: savedEntry.reflection || formData.reflection,
+        prayer: savedEntry.prayer || formData.prayer
+      };
+      
+      saveToLocalStorage(entryForStorage);
       
       setSuccess('Sacred entry saved successfully!');
       
@@ -99,16 +110,20 @@ function NewEntry() {
     } catch (error) {
       console.error('API Error:', error);
       
+      // Create local entry with proper field names
       const localEntry = {
+        id: Date.now(),
         scripture_verse: formData.scripture,
         reflection: formData.reflection,
-        prayer: formData.prayer
+        prayer: formData.prayer,
+        created_at: new Date().toISOString(),
+        user_id: null
       };
       
       const savedEntry = saveToLocalStorage(localEntry);
       
       if (savedEntry) {
-        setSuccess('Sacred entry saved locally! (Server connection failed)');
+        setSuccess('Sacred entry saved locally! (You can view it even without server connection)');
         
         setTimeout(() => {
           setFormData({
