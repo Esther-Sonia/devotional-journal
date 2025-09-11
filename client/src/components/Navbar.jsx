@@ -1,5 +1,5 @@
 import { 
-  BookOpen, Home, LayoutDashboard, PenTool, UserPlus, User, Menu, X, Eye 
+  BookOpen, Home,PenTool, UserPlus, User, Menu, X, Eye 
 } from "lucide-react";
 import { useState, useEffect } from "react";
 
@@ -48,13 +48,7 @@ function Navbar() {
               <span className="font-light">Home</span>
             </a>
             
-            <a 
-              href="/dashboard"
-              className="group flex items-center space-x-2 px-4 py-2 rounded-full hover:bg-white/20 transition-all duration-300"
-            >
-              <LayoutDashboard className="w-4 h-4 group-hover:scale-110 transition-transform duration-300" />
-              <span className="font-light">Dashboard</span>
-            </a>
+           
             
             <a 
               href="/new"
@@ -114,10 +108,7 @@ function Navbar() {
                 <span className="font-light">Home</span>
               </a>
               
-              <a href="/dashboard" onClick={toggleMenu} className="w-full flex items-center space-x-3 px-4 py-3 rounded-2xl hover:bg-white/20 transition-all duration-300">
-                <LayoutDashboard className="w-5 h-5" />
-                <span className="font-light">Dashboard</span>
-              </a>
+              
               
               <a href="/new" onClick={toggleMenu} className="w-full flex items-center space-x-3 px-4 py-3 rounded-2xl hover:bg-white/20 transition-all duration-300">
                 <PenTool className="w-5 h-5" />
