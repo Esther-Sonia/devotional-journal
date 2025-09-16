@@ -20,7 +20,6 @@ function Profile() {
         throw new Error('No authentication token found');
       }
 
-      // Try to get from API first - using your backend endpoint
       const response = await fetch('http://127.0.0.1:8000/auth/me', {
         method: 'GET',
         headers: {
@@ -41,7 +40,6 @@ function Profile() {
 
       const userData = await response.json();
       
-      // Ensure the data has the right structure
       const completeUserData = {
         ...userData,
         created_at: userData.created_at || new Date().toISOString(),
@@ -55,24 +53,20 @@ function Profile() {
     } catch (err) {
       console.error('Error fetching user data:', err);
       
-      // Fall back to cached data if available (important for demo mode)
+      // Fall back to cached data if available
       const cachedUserData = localStorage.getItem('currentUser');
       if (cachedUserData) {
         try {
           const parsedUserData = JSON.parse(cachedUserData);
           setCurrentUser(parsedUserData);
-          
-          // Only show error if this isn't demo mode
-          if (!parsedUserData.id?.startsWith('demo-user')) {
-            setError('Using cached data - some information may be outdated');
-          }
+          // Remove the error message - just use cached data silently
+          setError(null);
         } catch (parseError) {
           console.error('Error parsing cached user data:', parseError);
           setError('Failed to load user data');
         }
       } else {
         setError('No user data found. Please login again.');
-        // Redirect to login if no cached data
         setTimeout(() => {
           window.location.href = '/';
         }, 2000);
@@ -85,7 +79,7 @@ function Profile() {
   const handleLogout = async () => {
     try {
       const token = localStorage.getItem('authToken');
-      if (token && !token.startsWith('demo-token')) {
+      if (token) {
         await fetch('http://127.0.0.1:8000/auth/logout', {
           method: 'POST',
           headers: {
@@ -271,15 +265,6 @@ function Profile() {
               Logout
             </button>
           </div>
-
-          {/* Debug Info (only in demo mode) */}
-          {currentUser?.id?.startsWith('demo-user') && (
-            <div className="mt-6 p-4 bg-blue-500/20 backdrop-blur-sm rounded-xl border border-blue-400/30">
-              <p className="text-blue-100 text-sm text-center">
-                🔧 Demo Mode - User data stored in memory
-              </p>
-            </div>
-          )}
 
           {/* Inspirational Quote */}
           <div className="mt-8 text-center">

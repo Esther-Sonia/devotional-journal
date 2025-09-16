@@ -123,7 +123,7 @@ function NewEntry() {
       const savedEntry = saveToLocalStorage(localEntry);
       
       if (savedEntry) {
-        setSuccess('Sacred entry saved locally! (You can view it even without server connection)');
+        setSuccess('sacred entry saved successfully');
         
         setTimeout(() => {
           setFormData({
