@@ -420,14 +420,7 @@ function Register() {
               </button>
             </div>
 
-            {/* Debug Info (only in demo mode) */}
-            {currentUser?.id?.startsWith('demo-user') && (
-              <div className="mt-6 p-4 bg-blue-500/20 backdrop-blur-sm rounded-xl border border-blue-400/30">
-                <p className="text-blue-100 text-sm text-center">
-                  🔧 Demo Mode - User data stored in memory
-                </p>
-              </div>
-            )}
+            
 
             {/* Inspirational Quote */}
             <div className="mt-8 text-center">
