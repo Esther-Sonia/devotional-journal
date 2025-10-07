@@ -1,6 +1,9 @@
-import { BookOpen, Heart, Calendar, Star, ArrowRight, Sun, Moon, Feather } from 'lucide-react';
+import { BookOpen, Heart,Star, ArrowRight, Moon, Feather } from 'lucide-react';
+import { useNavigate } from 'react-router-dom';
 
 export default function Home() {
+  const navigate = useNavigate();
+
   return (
     <div className="min-h-screen bg-gradient-to-br from-amber-50 via-orange-50 to-rose-50 overflow-hidden">
       {/* Decorative Elements */}
@@ -35,18 +38,14 @@ export default function Home() {
 
         {/* Elegant CTA */}
         <div className="flex flex-col sm:flex-row gap-6 mb-16">
-          <button className="group relative overflow-hidden bg-gradient-to-r from-amber-500 to-orange-500 text-white px-10 py-5 rounded-full font-medium text-lg shadow-2xl hover:shadow-amber-200/50 transition-all duration-500 transform hover:scale-105">
+          <button 
+            onClick={() => navigate('/new')}
+            className="group relative overflow-hidden bg-gradient-to-r from-amber-500 to-orange-500 text-white px-10 py-5 rounded-full font-medium text-lg shadow-2xl hover:shadow-amber-200/50 transition-all duration-500 transform hover:scale-105"
+          >
             <div className="absolute inset-0 bg-gradient-to-r from-orange-500 to-rose-500 opacity-0 group-hover:opacity-100 transition-opacity duration-500"></div>
             <span className="relative flex items-center">
               Begin Your Journey
               <ArrowRight className="ml-3 w-5 h-5 group-hover:translate-x-1 transition-transform duration-300" />
-            </span>
-          </button>
-          
-          <button className="group bg-white/70 backdrop-blur-sm text-amber-700 px-10 py-5 rounded-full font-medium text-lg shadow-xl border border-white/50 hover:bg-white/90 hover:shadow-2xl transition-all duration-300">
-            <span className="flex items-center">
-              Explore Features
-              <Sun className="ml-3 w-5 h-5 group-hover:rotate-180 transition-transform duration-500" />
             </span>
           </button>
         </div>
@@ -174,7 +173,10 @@ export default function Home() {
             intentional spiritual growth
           </p>
           
-          <button className="group relative overflow-hidden bg-white/90 backdrop-blur-sm text-amber-700 px-12 py-6 rounded-full font-medium text-xl shadow-2xl hover:bg-white hover:shadow-white/20 transition-all duration-500 transform hover:scale-105">
+          <button 
+            onClick={() => navigate('/new')}
+            className="group relative overflow-hidden bg-white/90 backdrop-blur-sm text-amber-700 px-12 py-6 rounded-full font-medium text-xl shadow-2xl hover:bg-white hover:shadow-white/20 transition-all duration-500 transform hover:scale-105"
+          >
             <div className="absolute inset-0 bg-gradient-to-r from-amber-50 to-orange-50 opacity-0 group-hover:opacity-100 transition-opacity duration-500"></div>
             <span className="relative">Create Your Sacred Space - Free Forever</span>
           </button>
