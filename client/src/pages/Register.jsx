@@ -64,7 +64,6 @@ function Register() {
 
       const userData = await response.json();
       
-      // Ensure the data has the right structure
       const completeUserData = {
         ...userData,
         created_at: userData.created_at || new Date().toISOString(),
@@ -78,7 +77,6 @@ function Register() {
     } catch (err) {
       console.error('Error fetching user data:', err);
       
-      // Fall back to cached data if available
       const cachedUserData = localStorage.getItem('currentUser');
       if (cachedUserData) {
         try {
@@ -145,7 +143,6 @@ function Register() {
 
     const token = 'demo-token-' + Date.now();
     
-    // Store in localStorage (note: this is just for demo, not for production use)
     localStorage.setItem('currentUser', JSON.stringify(userData));
     localStorage.setItem('authToken', token);
     
@@ -190,7 +187,7 @@ function Register() {
       const responseData = await response.json();
 
       if (isLogin) {
-        // Handle login response - your backend returns { access_token, token_type, user }
+        // Handle login response
         const completeUserData = {
           ...responseData.user,
           created_at: responseData.user.created_at || new Date().toISOString(),
@@ -201,20 +198,22 @@ function Register() {
         localStorage.setItem('currentUser', JSON.stringify(completeUserData));
         localStorage.setItem('authToken', responseData.access_token);
 
-        setSuccess('Login successful!');
-        setCurrentUser(completeUserData);
-        setIsLoggedIn(true);
+        setSuccess('Login successful! Redirecting...');
+        
+        // Redirect to home page after successful login
+        setTimeout(() => {
+          window.location.href = '/';
+        }, 1000);
+        
       } else {
-        // Handle registration response - your backend returns user data directly
+        // Handle registration response
         setSuccess('Registration successful! Please sign in.');
         
-        // Switch to login mode after successful registration
         setIsLogin(true);
         
-        // Clear form but keep email for convenience
         setFormData({
           username: '',
-          email: formData.email, // Keep email for easy login
+          email: formData.email,
           password: '',
           confirmPassword: ''
         });
@@ -230,7 +229,13 @@ function Register() {
           const userData = createDemoUser(false);
           setCurrentUser(userData);
           setIsLoggedIn(true);
-          setSuccess('Login successful! (Demo mode)');
+          setSuccess('Login successful! (Demo mode) Redirecting...');
+          
+          // Redirect to home page in demo mode
+          setTimeout(() => {
+            window.location.href = '/';
+          }, 1000);
+          
         } else {
           // Demo registration
           setSuccess('Registration successful! (Demo mode) Please sign in.');
@@ -404,11 +409,11 @@ function Register() {
               </button>
               
               <button
-                onClick={() => window.location.href = '/devotionals'}
+                onClick={() => window.location.href = '/'}
                 className="w-full bg-gradient-to-r from-emerald-500 to-green-600 text-white py-4 px-6 rounded-xl font-bold text-lg shadow-lg hover:shadow-xl transition-all duration-300 transform hover:scale-105 flex items-center justify-center gap-3"
               >
                 <Heart className="w-6 h-6" />
-                Continue to Devotionals
+                Go to Home
               </button>
               
               <button
@@ -419,8 +424,6 @@ function Register() {
                 Logout
               </button>
             </div>
-
-            
 
             {/* Inspirational Quote */}
             <div className="mt-8 text-center">
