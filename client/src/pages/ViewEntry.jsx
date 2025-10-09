@@ -1,6 +1,7 @@
 import { BookOpen, Heart, Send, Calendar, ArrowLeft, Filter, Search, ChevronDown, Edit3, Trash2, Save, X, AlertTriangle } from 'lucide-react';
 import { useState, useEffect } from 'react';
 import { useNavigate } from 'react-router-dom';
+import { supabase } from '../supabaseClient';
 
 export default function ViewEntries() {
   const navigate = useNavigate();
@@ -9,7 +10,7 @@ export default function ViewEntries() {
   const [isLoading, setIsLoading] = useState(true);
   const [selectedDate, setSelectedDate] = useState('');
   const [searchTerm, setSearchTerm] = useState('');
-  const [sortOrder, setSortOrder] = useState('desc'); // from newesr to oldest
+  const [sortOrder, setSortOrder] = useState('desc');
   const [expandedEntry, setExpandedEntry] = useState(null);
   const [editingEntry, setEditingEntry] = useState(null);
   const [editForm, setEditForm] = useState({
@@ -30,82 +31,50 @@ export default function ViewEntries() {
   }, [entries, selectedDate, searchTerm, sortOrder]); 
 
   const fetchAllEntries = async () => {
+    setIsLoading(true);
     try {
-      console.log('Fetching all entries from API...');
+      console.log('Fetching entries from Supabase...');
       
-      const hasLocalData = tryLoadFromLocalStorage();
-      
-      const token = localStorage.getItem('authToken');
-      const isValidToken = token && token !== 'demo-token' && !token.startsWith('demo-token');
-      
-      if (!isValidToken) {
-        console.log('No valid token, using localStorage data only');
-        setIsLoading(false);
-        return;
+      const { data, error } = await supabase
+        .from('devotionals')
+        .select('*')
+        .order('created_at', { ascending: false });
+
+      if (error) {
+        console.error('Supabase error:', error);
+        throw error;
       }
 
-      const endpoint = 'http://127.0.0.1:8000/devotionals/';
-      const headers = {
-        'Content-Type': 'application/json',
-        'Authorization': `Bearer ${token}`
-      };
+      console.log('Fetched entries from Supabase:', data);
 
-      const response = await fetch(endpoint, { 
-        method: 'GET',
-        headers 
-      });
-
-      console.log('API Response status:', response.status);
-      
-      if (response.ok) {
-        const fetchedEntries = await response.json();
-        console.log('Fetched entries:', fetchedEntries);
+      if (data && data.length > 0) {
+        const formattedEntries = data.map(entry => ({
+          id: entry.id,
+          scripture: entry.scripture_verse || 'No scripture provided',
+          reflection: entry.reflection || 'No reflection provided',
+          prayer: entry.prayer || 'No prayer provided',
+          date: new Date(entry.created_at).toLocaleDateString('en-US', {
+            year: 'numeric',
+            month: 'long',
+            day: 'numeric'
+          }),
+          rawDate: new Date(entry.created_at),
+          created_at: entry.created_at
+        }));
         
-        if (fetchedEntries && Array.isArray(fetchedEntries) && fetchedEntries.length > 0) {
-          const formattedEntries = fetchedEntries.map(entry => ({
-            id: entry.id,
-            scripture: entry.scripture_verse || entry.scripture || 'No scripture provided',
-            reflection: entry.reflection || 'No reflection provided',
-            prayer: entry.prayer || 'No prayer provided',
-            date: new Date(entry.created_at).toLocaleDateString('en-US', {
-              year: 'numeric',
-              month: 'long',
-              day: 'numeric'
-            }),
-            rawDate: new Date(entry.created_at),
-            created_at: entry.created_at
-          }));
-          
-          setEntries(formattedEntries);
-          
-          // Update localStorage with fresh data
-          localStorage.setItem('devotionalEntries', JSON.stringify(fetchedEntries));
-        } else {
-          console.log('No entries found in API response');
-          if (!hasLocalData) {
-            setEntries([]);
-          }
-        }
+        setEntries(formattedEntries);
+        
+        // Also update localStorage as backup
+        localStorage.setItem('devotionalEntries', JSON.stringify(data));
       } else {
-        console.error('API response not ok:', response.status, response.statusText);
-        
-        if (response.status === 401) {
-          console.log('Authentication failed, clearing token');
-          localStorage.removeItem('authToken');
-        }
-        
-        if (!hasLocalData) {
-          setEntries([]);
-        }
+        console.log('No entries found in Supabase');
+        // Try loading from localStorage as fallback
+        tryLoadFromLocalStorage();
       }
     } catch (error) {
       console.error('Error fetching entries:', error);
-      
-      // If we don't have local data loaded yet, try to load it
-      const hasLocalData = tryLoadFromLocalStorage();
-      if (!hasLocalData) {
-        setEntries([]);
-      }
+      // Fallback to localStorage
+      tryLoadFromLocalStorage();
     } finally {
       setIsLoading(false);
     }
@@ -138,20 +107,17 @@ export default function ViewEntries() {
           }));
           
           setEntries(formattedEntries);
-          return true; // Successfully loaded data
+          console.log('Loaded entries from localStorage');
         }
       }
-      return false; // No data found
     } catch (error) {
       console.error('Error loading from localStorage:', error);
-      return false;
     }
   };
 
   const filterAndSortEntries = () => {
     let filtered = [...entries];
 
-    // Filter by date
     if (selectedDate) {
       filtered = filtered.filter(entry => {
         const entryDate = new Date(entry.created_at).toDateString();
@@ -160,7 +126,6 @@ export default function ViewEntries() {
       });
     }
 
-    // Filter by search term
     if (searchTerm) {
       filtered = filtered.filter(entry =>
         entry.scripture.toLowerCase().includes(searchTerm.toLowerCase()) ||
@@ -169,7 +134,6 @@ export default function ViewEntries() {
       );
     }
 
-    // Sort by date
     filtered.sort((a, b) => {
       const dateA = new Date(a.created_at);
       const dateB = new Date(b.created_at);
@@ -177,11 +141,6 @@ export default function ViewEntries() {
     });
 
     setFilteredEntries(filtered);
-  };
-
-  const handleBack = () => {
-    localStorage.removeItem('currentEntry');
-    navigate('/dashboard');
   };
 
   const handleRefresh = () => {
@@ -197,22 +156,6 @@ export default function ViewEntries() {
 
   const toggleEntry = (entryId) => {
     setExpandedEntry(expandedEntry === entryId ? null : entryId);
-  };
-
-  const getUniqueMonths = () => {
-    const months = entries.map(entry => {
-      const date = new Date(entry.created_at);
-      return {
-        value: `${date.getFullYear()}-${String(date.getMonth() + 1).padStart(2, '0')}`,
-        label: date.toLocaleDateString('en-US', { year: 'numeric', month: 'long' })
-      };
-    });
-    
-    const uniqueMonths = months.filter((month, index, self) => 
-      index === self.findIndex(m => m.value === month.value)
-    );
-    
-    return uniqueMonths.sort((a, b) => b.value.localeCompare(a.value));
   };
 
   const handleEditEntry = (entry) => {
@@ -243,68 +186,30 @@ export default function ViewEntries() {
     setIsUpdating(true);
     
     try {
-      const token = localStorage.getItem('authToken');
-      const isValidToken = token && token !== 'demo-token' && !token.startsWith('demo-token');
+      console.log('Updating entry in Supabase...');
       
-      let apiSuccess = false;
-      
-      if (isValidToken) {
-        try {
-          // Update via API
-          const response = await fetch(`http://127.0.0.1:8000/devotionals/${entryId}`, {
-            method: 'PUT',
-            headers: {
-              'Content-Type': 'application/json',
-              'Authorization': `Bearer ${token}`
-            },
-            body: JSON.stringify({
-              scripture_verse: editForm.scripture,
-              reflection: editForm.reflection,
-              prayer: editForm.prayer
-            })
-          });
+      const { data, error } = await supabase
+        .from('devotionals')
+        .update({
+          scripture_verse: editForm.scripture,
+          reflection: editForm.reflection,
+          prayer: editForm.prayer,
+          updated_at: new Date().toISOString()
+        })
+        .eq('id', entryId)
+        .select();
 
-          if (response.ok) {
-            console.log('Entry updated successfully via API');
-            apiSuccess = true;
-          } else {
-            console.error('API update failed:', response.status, response.statusText);
-            if (response.status === 401 || response.status === 500) {
-              console.log('Authentication or server error, removing token');
-              localStorage.removeItem('authToken');
-            }
-          }
-        } catch (apiError) {
-          console.error('API update error:', apiError);
-        }
+      if (error) {
+        console.error('Supabase update error:', error);
+        throw error;
       }
 
-      try {
-        const savedEntries = localStorage.getItem('devotionalEntries');
-        if (savedEntries) {
-          const parsedEntries = JSON.parse(savedEntries);
-          const updatedEntries = parsedEntries.map(entry => 
-            entry.id == entryId 
-              ? { 
-                  ...entry, 
-                  scripture_verse: editForm.scripture,
-                  scripture: editForm.scripture,
-                  reflection: editForm.reflection,
-                  prayer: editForm.prayer,
-                  updated_at: new Date().toISOString()
-                }
-              : entry
-          );
-          localStorage.setItem('devotionalEntries', JSON.stringify(updatedEntries));
-          console.log('Entry updated in localStorage');
-        }
-      } catch (localError) {
-        console.error('localStorage update error:', localError);
-      }
+      console.log('Entry updated successfully:', data);
 
+      // Update local state
       setEntries(prevEntries => 
         prevEntries.map(entry => 
-          entry.id == entryId 
+          entry.id === entryId 
             ? { 
                 ...entry, 
                 scripture: editForm.scripture,
@@ -315,18 +220,30 @@ export default function ViewEntries() {
         )
       );
 
+      // Update localStorage
+      const savedEntries = localStorage.getItem('devotionalEntries');
+      if (savedEntries) {
+        const parsedEntries = JSON.parse(savedEntries);
+        const updatedEntries = parsedEntries.map(entry => 
+          entry.id === entryId 
+            ? { 
+                ...entry, 
+                scripture_verse: editForm.scripture,
+                reflection: editForm.reflection,
+                prayer: editForm.prayer,
+                updated_at: new Date().toISOString()
+              }
+            : entry
+        );
+        localStorage.setItem('devotionalEntries', JSON.stringify(updatedEntries));
+      }
+
       setEditingEntry(null);
       setEditForm({ scripture: '', reflection: '', prayer: '' });
       
-      if (apiSuccess) {
-        console.log('Entry updated successfully');
-      } else if (isValidToken) {
-        alert('Entry updated locally. Server connection issue - changes saved locally only.');
-      }
-      
     } catch (error) {
       console.error('Error updating entry:', error);
-      alert('Failed to update entry. Please try again.');
+      alert(`Failed to update entry: ${error.message}`);
     } finally {
       setIsUpdating(false);
     }
@@ -336,57 +253,37 @@ export default function ViewEntries() {
     setIsDeleting(true);
     
     try {
-      const token = localStorage.getItem('authToken');
-      const isValidToken = token && token !== 'demo-token' && !token.startsWith('demo-token');
+      console.log('Deleting entry from Supabase...');
       
-      let apiSuccess = false;
-      
-      if (isValidToken) {
-        try {
-          const response = await fetch(`http://127.0.0.1:8000/devotionals/${entryId}`, {
-            method: 'DELETE',
-            headers: {
-              'Authorization': `Bearer ${token}`
-            }
-          });
+      const { error } = await supabase
+        .from('devotionals')
+        .delete()
+        .eq('id', entryId);
 
-          if (response.ok) {
-            console.log('Entry deleted successfully via API');
-            apiSuccess = true;
-          } else {
-            console.error('API delete failed:', response.status, response.statusText);
-            if (response.status === 401) {
-              localStorage.removeItem('authToken');
-            }
-          }
-        } catch (apiError) {
-          console.error('API delete error:', apiError);
-        }
+      if (error) {
+        console.error('Supabase delete error:', error);
+        throw error;
       }
 
-      try {
-        const savedEntries = localStorage.getItem('devotionalEntries');
-        if (savedEntries) {
-          const parsedEntries = JSON.parse(savedEntries);
-          const filteredEntries = parsedEntries.filter(entry => entry.id != entryId); 
-          localStorage.setItem('devotionalEntries', JSON.stringify(filteredEntries));
-          console.log('Entry removed from localStorage');
-        }
-      } catch (localError) {
-        console.error('localStorage delete error:', localError);
+      console.log('Entry deleted successfully');
+
+      // Update local state
+      setEntries(prevEntries => prevEntries.filter(entry => entry.id !== entryId));
+      
+      // Update localStorage
+      const savedEntries = localStorage.getItem('devotionalEntries');
+      if (savedEntries) {
+        const parsedEntries = JSON.parse(savedEntries);
+        const filteredEntries = parsedEntries.filter(entry => entry.id !== entryId);
+        localStorage.setItem('devotionalEntries', JSON.stringify(filteredEntries));
       }
 
-      setEntries(prevEntries => prevEntries.filter(entry => entry.id != entryId)); 
       setDeleteConfirmation(null);
       setExpandedEntry(null);
       
-      if (!apiSuccess && isValidToken) {
-        alert('Entry deleted locally, but failed to sync with server. The entry has been removed from your view.');
-      }
-      
     } catch (error) {
       console.error('Error deleting entry:', error);
-      alert('Failed to delete entry. Please try again.');
+      alert(`Failed to delete entry: ${error.message}`);
     } finally {
       setIsDeleting(false);
     }
@@ -405,7 +302,7 @@ export default function ViewEntries() {
       <div className="min-h-screen bg-gradient-to-br from-amber-50 via-orange-50 to-rose-50 flex items-center justify-center">
         <div className="text-center">
           <BookOpen className="w-12 h-12 text-amber-600 animate-spin mx-auto mb-4" />
-          <p className="text-gray-600 font-light">Loading your sacred entries...</p>
+          <p className="text-gray-600 font-light">Loading your sacred entries from Supabase...</p>
         </div>
       </div>
     );
@@ -456,7 +353,7 @@ export default function ViewEntries() {
             Sacred <span className="font-medium text-amber-700">Entries</span>
           </h1>
           <p className="text-gray-600/80 font-light">
-            {filteredEntries.length} of {entries.length} entries
+            {filteredEntries.length} of {entries.length} entries from Supabase
           </p>
         </div>
 
