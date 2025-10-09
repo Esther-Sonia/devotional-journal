@@ -1,6 +1,6 @@
 import React, { useState, useEffect } from 'react';
 import { BookOpen, Heart, Send, Flame, Award, Trophy, Star } from 'lucide-react';
-
+import { supabase } from  '../supabaseClient';
 // Utility functions for streak calculations
 const getDateString = (date) => {
   return new Date(date).toLocaleDateString('en-CA'); 
@@ -227,14 +227,46 @@ function NewEntry() {
   const [showStreak, setShowStreak] = useState(false);
 
   // Load entries on component mount
-  useEffect(() => {
-    try {
-      const existingEntries = JSON.parse(localStorage.getItem('devotionalEntries') || '[]');
-      setEntries(existingEntries);
-    } catch (error) {
-      console.error('Error loading entries:', error);
+  // Replace the existing useEffect with this:
+useEffect(() => {
+  fetchEntriesFromSupabase();
+}, []);
+
+const fetchEntriesFromSupabase = async () => {
+  try {
+    const { data, error } = await supabase
+      .from('devotionals')
+      .select('*')
+      .order('created_at', { ascending: false });
+
+    if (error) {
+      console.error('Supabase fetch error:', error);
+      throw error;
     }
-  }, []);
+
+    if (data && data.length > 0) {
+      console.log('Fetched entries from Supabase:', data);
+      setEntries(data);
+      // Sync to localStorage as backup
+      localStorage.setItem('devotionalEntries', JSON.stringify(data));
+    } else {
+      console.log('No entries found in Supabase');
+      // Try loading from localStorage as fallback
+      const localEntries = JSON.parse(localStorage.getItem('devotionalEntries') || '[]');
+      setEntries(localEntries);
+    }
+  } catch (error) {
+    console.error('Error fetching from Supabase:', error);
+    // Fallback to localStorage
+    try {
+      const localEntries = JSON.parse(localStorage.getItem('devotionalEntries') || '[]');
+      setEntries(localEntries);
+    } catch (localError) {
+      console.error('Error loading from localStorage:', localError);
+      setEntries([]);
+    }
+  }
+};
 
   const handleInputChange = (e) => {
     const { name, value } = e.target;
@@ -266,104 +298,97 @@ function NewEntry() {
   };
 
   const handleSubmit = async (e) => {
-    if (e) e.preventDefault();
-    
-    setError('');
-    setSuccess('');
+  if (e) e.preventDefault();
+  
+  setError('');
+  setSuccess('');
 
-    if (!formData.scripture.trim() || !formData.reflection.trim() || !formData.prayer.trim()) {
-      setError('Please fill in all fields');
-      return;
-    }
+  // Validation
+  if (!formData.scripture.trim() || !formData.reflection.trim() || !formData.prayer.trim()) {
+    setError('Please fill in all fields');
+    return;
+  }
 
-    setIsLoading(true);
-    
-    try {
-      const token = localStorage.getItem('authToken');
-      const isValidToken = token && token !== 'demo-token' && !token.startsWith('demo-token');
-      
-      const headers = {
-        'Content-Type': 'application/json',
-      };
-      
-      if (isValidToken) {
-        headers['Authorization'] = `Bearer ${token}`;
-      }
-
-      const endpoint = isValidToken 
-        ? 'http://127.0.0.1:8000/devotionals/' 
-        : 'http://127.0.0.1:8000/devotionals/anonymous';
-
-      const response = await fetch(endpoint, {
-        method: 'POST',
-        headers: headers,
-        body: JSON.stringify({
+  setIsLoading(true);
+  
+  try {
+    // Save directly to Supabase
+    const { data, error: supabaseError } = await supabase
+      .from('devotionals')
+      .insert([
+        {
           scripture_verse: formData.scripture,
           reflection: formData.reflection,
-          prayer: formData.prayer
-        })
-      });
+          prayer: formData.prayer,
+          created_at: new Date().toISOString()
+        }
+      ])
+      .select();
 
-      if (!response.ok) {
-        const errorData = await response.json().catch(() => ({}));
-        throw new Error(errorData.detail || `Server error: ${response.status}`);
-      }
+    if (supabaseError) {
+      console.error('Supabase error:', supabaseError);
+      throw supabaseError;
+    }
 
-      const savedEntry = await response.json();
-      console.log('API Response:', savedEntry);
-      
-      const entryForStorage = {
-        ...savedEntry,
-        scripture_verse: savedEntry.scripture_verse || formData.scripture,
-        reflection: savedEntry.reflection || formData.reflection,
-        prayer: savedEntry.prayer || formData.prayer
+    console.log('Entry saved to Supabase:', data);
+
+    // Update local state with new entry
+    if (data && data[0]) {
+      const newEntry = {
+        ...data[0],
+        id: data[0].id,
+        scripture: data[0].scripture_verse,
+        created_at: data[0].created_at
       };
       
-      saveToLocalStorage(entryForStorage);
+      setEntries(prev => [newEntry, ...prev]);
       
-      setSuccess('Sacred entry saved successfully!');
-      
-      setTimeout(() => {
-        setFormData({
-          scripture: '',
-          reflection: '',
-          prayer: ''
-        });
-        setSuccess('');
-      }, 2000);
-      
-    } catch (error) {
-      console.error('API Error:', error);
-      
+      // Also save to localStorage as backup
+      const existingEntries = JSON.parse(localStorage.getItem('devotionalEntries') || '[]');
+      const updatedEntries = [data[0], ...existingEntries];
+      localStorage.setItem('devotionalEntries', JSON.stringify(updatedEntries));
+    }
+
+    setSuccess('Sacred entry saved successfully to Supabase!');
+    
+    // Clear form after 2 seconds
+    setTimeout(() => {
+      setFormData({
+        scripture: '',
+        reflection: '',
+        prayer: ''
+      });
+      setSuccess('');
+    }, 2000);
+    
+  } catch (error) {
+    console.error('Error saving to Supabase:', error);
+    setError(`Failed to save entry: ${error.message || 'Please check your connection'}`);
+    
+    // Optional: Fallback to localStorage only
+    try {
       const localEntry = {
         id: Date.now(),
         scripture_verse: formData.scripture,
         reflection: formData.reflection,
         prayer: formData.prayer,
         created_at: new Date().toISOString(),
-        user_id: null
+        synced: false
       };
       
-      const savedEntry = saveToLocalStorage(localEntry);
+      const existingEntries = JSON.parse(localStorage.getItem('devotionalEntries') || '[]');
+      const updatedEntries = [localEntry, ...existingEntries];
+      localStorage.setItem('devotionalEntries', JSON.stringify(updatedEntries));
+      setEntries(prev => [localEntry, ...prev]);
       
-      if (savedEntry) {
-        setSuccess('Sacred entry saved successfully!');
-        
-        setTimeout(() => {
-          setFormData({
-            scripture: '',
-            reflection: '',
-            prayer: ''
-          });
-          setSuccess('');
-        }, 3000);
-      } else {
-        setError('Failed to save entry. Please try again.');
-      }
-    } finally {
-      setIsLoading(false);
+      setError('Saved locally. Will sync when connection is restored.');
+    } catch (localError) {
+      setError('Failed to save entry. Please try again.');
     }
-  };
+  } finally {
+    setIsLoading(false);
+  }
+};
 
   return (
     <div className="min-h-screen bg-gradient-to-br from-amber-50 via-orange-50 to-rose-50 py-12 px-6">
