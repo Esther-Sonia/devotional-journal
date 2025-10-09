@@ -17,6 +17,7 @@ function Register() {
   const [error, setError] = useState('');
   const [success, setSuccess] = useState('');
   const [profileLoading, setProfileLoading] = useState(false);
+  const [step, setStep] = useState(1);
 
   useEffect(() => {
     const token = localStorage.getItem('authToken');
@@ -259,6 +260,7 @@ function Register() {
     setIsLogin(!isLogin);
     setError('');
     setSuccess('');
+    setStep(1);
     setFormData({
       username: '',
       email: '',
@@ -287,6 +289,7 @@ function Register() {
       setCurrentUser(null);
       setIsLoggedIn(false);
       setIsLogin(false);
+      setStep(1);
       setSuccess('');
       setError('');
       setFormData({
@@ -486,122 +489,225 @@ function Register() {
 
           {/* Form */}
           <div className="space-y-6">
-            {/* Username Field (Register only) */}
-            {!isLogin && (
-              <div className="group">
-                <label className="text-sm font-bold text-white mb-3 flex items-center">
-                  <User className="w-5 h-5 mr-2 text-amber-200" />
-                  Username
-                </label>
-                <input
-                  type="text"
-                  name="username"
-                  value={formData.username}
-                  onChange={handleInputChange}
-                  placeholder="Choose your username"
-                  className="w-full p-4 bg-white/20 backdrop-blur-sm border-2 border-white/30 rounded-xl focus:ring-2 focus:ring-white/50 focus:border-white/50 transition-all duration-300 text-white placeholder-amber-200/70 font-medium"
-                  disabled={isLoading}
-                  required={!isLogin}
-                />
-              </div>
-            )}
-
-            {/* Email Field */}
-            <div className="group">
-              <label className="text-sm font-bold text-white mb-3 flex items-center">
-                <Mail className="w-5 h-5 mr-2 text-amber-200" />
-                {isLogin ? 'Email or Username' : 'Email Address'}
-              </label>
-              <input
-                type={isLogin ? "text" : "email"}
-                name="email"
-                value={formData.email}
-                onChange={handleInputChange}
-                placeholder={isLogin ? "Enter your email or username" : "Enter your email address"}
-                className="w-full p-4 bg-white/20 backdrop-blur-sm border-2 border-white/30 rounded-xl focus:ring-2 focus:ring-white/50 focus:border-white/50 transition-all duration-300 text-white placeholder-amber-200/70 font-medium"
-                disabled={isLoading}
-                required
-              />
-            </div>
-
-            {/* Password Field */}
-            <div className="group">
-              <label className="text-sm font-bold text-white mb-3 flex items-center">
-                <Lock className="w-5 h-5 mr-2 text-amber-200" />
-                Password
-              </label>
-              <div className="relative">
-                <input
-                  type={showPassword ? "text" : "password"}
-                  name="password"
-                  value={formData.password}
-                  onChange={handleInputChange}
-                  placeholder="Enter your password"
-                  className="w-full p-4 pr-14 bg-white/20 backdrop-blur-sm border-2 border-white/30 rounded-xl focus:ring-2 focus:ring-white/50 focus:border-white/50 transition-all duration-300 text-white placeholder-amber-200/70 font-medium"
-                  disabled={isLoading}
-                  required
-                />
-                <button
-                  type="button"
-                  onClick={() => setShowPassword(!showPassword)}
-                  className="absolute right-4 top-1/2 transform -translate-y-1/2 text-amber-200 hover:text-white transition-colors p-1"
-                  disabled={isLoading}
-                >
-                  {showPassword ? <EyeOff className="w-5 h-5" /> : <Eye className="w-5 h-5" />}
-                </button>
-              </div>
-            </div>
-
-            {/* Confirm Password Field (Register only) */}
-            {!isLogin && (
-              <div className="group">
-                <label className="text-sm font-bold text-white mb-3 flex items-center">
-                  <Lock className="w-5 h-5 mr-2 text-amber-200" />
-                  Confirm Password
-                </label>
-                <div className="relative">
+            {/* For Login: Show all fields on one page */}
+            {isLogin ? (
+              <>
+                {/* Email Field */}
+                <div className="group">
+                  <label className="text-sm font-bold text-white mb-3 flex items-center">
+                    <Mail className="w-5 h-5 mr-2 text-amber-200" />
+                    Email or Username
+                  </label>
                   <input
-                    type={showConfirmPassword ? "text" : "password"}
-                    name="confirmPassword"
-                    value={formData.confirmPassword}
+                    type="text"
+                    name="email"
+                    value={formData.email}
                     onChange={handleInputChange}
-                    placeholder="Confirm your password"
-                    className="w-full p-4 pr-14 bg-white/20 backdrop-blur-sm border-2 border-white/30 rounded-xl focus:ring-2 focus:ring-white/50 focus:border-white/50 transition-all duration-300 text-white placeholder-amber-200/70 font-medium"
+                    placeholder="Enter your email or username"
+                    className="w-full p-4 bg-white/20 backdrop-blur-sm border-2 border-white/30 rounded-xl focus:ring-2 focus:ring-white/50 focus:border-white/50 transition-all duration-300 text-white placeholder-amber-200/70 font-medium"
                     disabled={isLoading}
-                    required={!isLogin}
+                    required
                   />
-                  <button
-                    type="button"
-                    onClick={() => setShowConfirmPassword(!showConfirmPassword)}
-                    className="absolute right-4 top-1/2 transform -translate-y-1/2 text-amber-200 hover:text-white transition-colors p-1"
-                    disabled={isLoading}
-                  >
-                    {showConfirmPassword ? <EyeOff className="w-5 h-5" /> : <Eye className="w-5 h-5" />}
-                  </button>
                 </div>
-              </div>
-            )}
 
-            {/* Submit Button */}
-            <button
-              onClick={handleSubmit}
-              disabled={isLoading}
-              className="group relative w-full overflow-hidden bg-white/20 backdrop-blur-sm text-white py-4 px-8 rounded-xl font-bold text-xl shadow-xl hover:bg-white/30 transition-all duration-500 transform hover:scale-105 disabled:opacity-50 disabled:cursor-not-allowed disabled:hover:scale-100 border-2 border-white/40"
-            >
-              <span className="relative flex items-center justify-center gap-3">
-                {isLoading ? (
+                {/* Password Field */}
+                <div className="group">
+                  <label className="text-sm font-bold text-white mb-3 flex items-center">
+                    <Lock className="w-5 h-5 mr-2 text-amber-200" />
+                    Password
+                  </label>
+                  <div className="relative">
+                    <input
+                      type={showPassword ? "text" : "password"}
+                      name="password"
+                      value={formData.password}
+                      onChange={handleInputChange}
+                      placeholder="Enter your password"
+                      className="w-full p-4 pr-14 bg-white/20 backdrop-blur-sm border-2 border-white/30 rounded-xl focus:ring-2 focus:ring-white/50 focus:border-white/50 transition-all duration-300 text-white placeholder-amber-200/70 font-medium"
+                      disabled={isLoading}
+                      required
+                    />
+                    <button
+                      type="button"
+                      onClick={() => setShowPassword(!showPassword)}
+                      className="absolute right-4 top-1/2 transform -translate-y-1/2 text-amber-200 hover:text-white transition-colors p-1"
+                      disabled={isLoading}
+                    >
+                      {showPassword ? <EyeOff className="w-5 h-5" /> : <Eye className="w-5 h-5" />}
+                    </button>
+                  </div>
+                </div>
+
+                {/* Submit Button for Login */}
+                <button
+                  onClick={handleSubmit}
+                  disabled={isLoading}
+                  className="w-full group relative overflow-hidden bg-white/20 backdrop-blur-sm text-white py-4 px-8 rounded-xl font-bold text-xl shadow-xl hover:bg-white/30 transition-all duration-500 transform hover:scale-105 disabled:opacity-50 disabled:cursor-not-allowed disabled:hover:scale-100 border-2 border-white/40"
+                >
+                  <span className="relative flex items-center justify-center gap-3">
+                    {isLoading ? (
+                      <>
+                        <Loader className="w-6 h-6 animate-spin" />
+                        Signing In...
+                      </>
+                    ) : (
+                      <>
+                        Sign In
+                        <LogIn className="w-6 h-6" />
+                      </>
+                    )}
+                  </span>
+                </button>
+              </>
+            ) : (
+              <>
+                {/* For Registration: Two-step process */}
+                {/* Step 1: Username and Email */}
+                {step === 1 && (
                   <>
-                    <Loader className="w-6 h-6 animate-spin" />
-                    {isLogin ? 'Signing In...' : 'Creating Account...'}
-                  </>
-                ) : (
-                  <>
-                    {isLogin ? 'Sign In' : 'Create Account'}
-                    {isLogin ? <LogIn className="w-6 h-6" /> : <UserPlus className="w-6 h-6" />}
+                    {/* Username Field */}
+                    <div className="group">
+                      <label className="text-sm font-bold text-white mb-3 flex items-center">
+                        <User className="w-5 h-5 mr-2 text-amber-200" />
+                        Username
+                      </label>
+                      <input
+                        type="text"
+                        name="username"
+                        value={formData.username}
+                        onChange={handleInputChange}
+                        placeholder="Choose your username"
+                        className="w-full p-4 bg-white/20 backdrop-blur-sm border-2 border-white/30 rounded-xl focus:ring-2 focus:ring-white/50 focus:border-white/50 transition-all duration-300 text-white placeholder-amber-200/70 font-medium"
+                        disabled={isLoading}
+                        required
+                      />
+                    </div>
+
+                    {/* Email Field */}
+                    <div className="group">
+                      <label className="text-sm font-bold text-white mb-3 flex items-center">
+                        <Mail className="w-5 h-5 mr-2 text-amber-200" />
+                        Email Address
+                      </label>
+                      <input
+                        type="email"
+                        name="email"
+                        value={formData.email}
+                        onChange={handleInputChange}
+                        placeholder="Enter your email address"
+                        className="w-full p-4 bg-white/20 backdrop-blur-sm border-2 border-white/30 rounded-xl focus:ring-2 focus:ring-white/50 focus:border-white/50 transition-all duration-300 text-white placeholder-amber-200/70 font-medium"
+                        disabled={isLoading}
+                        required
+                      />
+                    </div>
                   </>
                 )}
-              </span>
-            </button>
+
+                {/* Step 2: Password fields */}
+                {step === 2 && (
+                  <>
+                    {/* Password Field */}
+                    <div className="group">
+                      <label className="text-sm font-bold text-white mb-3 flex items-center">
+                        <Lock className="w-5 h-5 mr-2 text-amber-200" />
+                        Password
+                      </label>
+                      <div className="relative">
+                        <input
+                          type={showPassword ? "text" : "password"}
+                          name="password"
+                          value={formData.password}
+                          onChange={handleInputChange}
+                          placeholder="Enter your password"
+                          className="w-full p-4 pr-14 bg-white/20 backdrop-blur-sm border-2 border-white/30 rounded-xl focus:ring-2 focus:ring-white/50 focus:border-white/50 transition-all duration-300 text-white placeholder-amber-200/70 font-medium"
+                          disabled={isLoading}
+                          required
+                        />
+                        <button
+                          type="button"
+                          onClick={() => setShowPassword(!showPassword)}
+                          className="absolute right-4 top-1/2 transform -translate-y-1/2 text-amber-200 hover:text-white transition-colors p-1"
+                          disabled={isLoading}
+                        >
+                          {showPassword ? <EyeOff className="w-5 h-5" /> : <Eye className="w-5 h-5" />}
+                        </button>
+                      </div>
+                    </div>
+
+                    {/* Confirm Password Field */}
+                    <div className="group">
+                      <label className="text-sm font-bold text-white mb-3 flex items-center">
+                        <Lock className="w-5 h-5 mr-2 text-amber-200" />
+                        Confirm Password
+                      </label>
+                      <div className="relative">
+                        <input
+                          type={showConfirmPassword ? "text" : "password"}
+                          name="confirmPassword"
+                          value={formData.confirmPassword}
+                          onChange={handleInputChange}
+                          placeholder="Confirm your password"
+                          className="w-full p-4 pr-14 bg-white/20 backdrop-blur-sm border-2 border-white/30 rounded-xl focus:ring-2 focus:ring-white/50 focus:border-white/50 transition-all duration-300 text-white placeholder-amber-200/70 font-medium"
+                          disabled={isLoading}
+                          required
+                        />
+                        <button
+                          type="button"
+                          onClick={() => setShowConfirmPassword(!showConfirmPassword)}
+                          className="absolute right-4 top-1/2 transform -translate-y-1/2 text-amber-200 hover:text-white transition-colors p-1"
+                          disabled={isLoading}
+                        >
+                          {showConfirmPassword ? <EyeOff className="w-5 h-5" /> : <Eye className="w-5 h-5" />}
+                        </button>
+                      </div>
+                    </div>
+                  </>
+                )}
+
+                {/* Navigation Buttons for Registration */}
+                <div className="flex gap-4">
+                  {step === 2 && (
+                    <button
+                      onClick={() => setStep(1)}
+                      disabled={isLoading}
+                      className="flex-1 bg-white/20 backdrop-blur-sm text-white py-4 px-8 rounded-xl font-bold text-xl shadow-xl hover:bg-white/30 transition-all duration-500 transform hover:scale-105 disabled:opacity-50 disabled:cursor-not-allowed border-2 border-white/40"
+                    >
+                      Back
+                    </button>
+                  )}
+                  
+                  {step === 1 ? (
+                    <button
+                      onClick={() => setStep(2)}
+                      disabled={isLoading}
+                      className="flex-1 bg-white/20 backdrop-blur-sm text-white py-4 px-8 rounded-xl font-bold text-xl shadow-xl hover:bg-white/30 transition-all duration-500 transform hover:scale-105 disabled:opacity-50 disabled:cursor-not-allowed border-2 border-white/40"
+                    >
+                      Next
+                    </button>
+                  ) : (
+                    <button
+                      onClick={handleSubmit}
+                      disabled={isLoading}
+                      className="flex-1 group relative overflow-hidden bg-white/20 backdrop-blur-sm text-white py-4 px-8 rounded-xl font-bold text-xl shadow-xl hover:bg-white/30 transition-all duration-500 transform hover:scale-105 disabled:opacity-50 disabled:cursor-not-allowed disabled:hover:scale-100 border-2 border-white/40"
+                    >
+                      <span className="relative flex items-center justify-center gap-3">
+                        {isLoading ? (
+                          <>
+                            <Loader className="w-6 h-6 animate-spin" />
+                            Creating Account...
+                          </>
+                        ) : (
+                          <>
+                            Create Account
+                            <UserPlus className="w-6 h-6" />
+                          </>
+                        )}
+                      </span>
+                    </button>
+                  )}
+                </div>
+              </>
+            )}
           </div>
 
           {/* Toggle Mode */}
@@ -619,12 +725,6 @@ function Register() {
             </p>
           </div>
 
-          {/* Inspirational Quote */}
-          <div className="mt-8 text-center">
-            <p className="text-amber-100/80 italic text-sm font-light">
-              "Come to me, all you who are weary and burdened." — Matthew 11:28
-            </p>
-          </div>
         </div>
       </div>
     </div>
