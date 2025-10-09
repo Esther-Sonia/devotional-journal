@@ -9,7 +9,7 @@ export default function ViewEntries() {
   const [isLoading, setIsLoading] = useState(true);
   const [selectedDate, setSelectedDate] = useState('');
   const [searchTerm, setSearchTerm] = useState('');
-  const [sortOrder, setSortOrder] = useState('desc'); // 'desc' for newest first, 'asc' for oldest first
+  const [sortOrder, setSortOrder] = useState('desc'); // from newesr to oldest
   const [expandedEntry, setExpandedEntry] = useState(null);
   const [editingEntry, setEditingEntry] = useState(null);
   const [editForm, setEditForm] = useState({
@@ -23,20 +23,18 @@ export default function ViewEntries() {
 
   useEffect(() => {
     fetchAllEntries();
-  }, []); // eslint-disable-line react-hooks/exhaustive-deps
+  }, []); 
 
   useEffect(() => {
     filterAndSortEntries();
-  }, [entries, selectedDate, searchTerm, sortOrder]); // eslint-disable-line react-hooks/exhaustive-deps
+  }, [entries, selectedDate, searchTerm, sortOrder]); 
 
   const fetchAllEntries = async () => {
     try {
       console.log('Fetching all entries from API...');
       
-      // First try to load from localStorage immediately for better UX
       const hasLocalData = tryLoadFromLocalStorage();
       
-      // Get token and determine endpoint
       const token = localStorage.getItem('authToken');
       const isValidToken = token && token !== 'demo-token' && !token.startsWith('demo-token');
       
@@ -210,7 +208,6 @@ export default function ViewEntries() {
       };
     });
     
-    // Remove duplicates
     const uniqueMonths = months.filter((month, index, self) => 
       index === self.findIndex(m => m.value === month.value)
     );
@@ -282,13 +279,12 @@ export default function ViewEntries() {
         }
       }
 
-      // Update in localStorage regardless of API success
       try {
         const savedEntries = localStorage.getItem('devotionalEntries');
         if (savedEntries) {
           const parsedEntries = JSON.parse(savedEntries);
           const updatedEntries = parsedEntries.map(entry => 
-            entry.id == entryId // Use loose equality to handle string/number ID mismatches
+            entry.id == entryId 
               ? { 
                   ...entry, 
                   scripture_verse: editForm.scripture,
@@ -306,10 +302,9 @@ export default function ViewEntries() {
         console.error('localStorage update error:', localError);
       }
 
-      // Update component state
       setEntries(prevEntries => 
         prevEntries.map(entry => 
-          entry.id == entryId // Use loose equality
+          entry.id == entryId 
             ? { 
                 ...entry, 
                 scripture: editForm.scripture,
@@ -348,7 +343,6 @@ export default function ViewEntries() {
       
       if (isValidToken) {
         try {
-          // Delete via API
           const response = await fetch(`http://127.0.0.1:8000/devotionals/${entryId}`, {
             method: 'DELETE',
             headers: {
@@ -370,12 +364,11 @@ export default function ViewEntries() {
         }
       }
 
-      // Remove from localStorage regardless of API success
       try {
         const savedEntries = localStorage.getItem('devotionalEntries');
         if (savedEntries) {
           const parsedEntries = JSON.parse(savedEntries);
-          const filteredEntries = parsedEntries.filter(entry => entry.id != entryId); // Use loose equality
+          const filteredEntries = parsedEntries.filter(entry => entry.id != entryId); 
           localStorage.setItem('devotionalEntries', JSON.stringify(filteredEntries));
           console.log('Entry removed from localStorage');
         }
@@ -383,8 +376,7 @@ export default function ViewEntries() {
         console.error('localStorage delete error:', localError);
       }
 
-      // Update component state
-      setEntries(prevEntries => prevEntries.filter(entry => entry.id != entryId)); // Use loose equality
+      setEntries(prevEntries => prevEntries.filter(entry => entry.id != entryId)); 
       setDeleteConfirmation(null);
       setExpandedEntry(null);
       
@@ -454,12 +446,7 @@ export default function ViewEntries() {
       </div>
 
       <div className="relative max-w-4xl mx-auto">
-        {/* Back Button */}
-        <button onClick={handleBack} className="group mb-6 flex items-center text-gray-600 hover:text-amber-700 transition-colors duration-300">
-          <ArrowLeft className="w-5 h-5 mr-2 group-hover:-translate-x-1 transition-transform duration-300" />
-          <span className="font-medium">Back to Dashboard</span>
-        </button>
-
+        
         {/* Header */}
         <div className="text-center mb-8">
           <div className="inline-flex items-center justify-center w-16 h-16 bg-gradient-to-br from-white to-amber-50 rounded-full shadow-xl border border-amber-100 mb-4">
@@ -602,7 +589,6 @@ export default function ViewEntries() {
                 </div>
               </div>
 
-              {/* Expanded Entry Content */}
               {expandedEntry === entry.id && (
                 <div className="px-6 pb-6 space-y-6">
                   {editingEntry === entry.id ? (
@@ -690,9 +676,7 @@ export default function ViewEntries() {
                       </div>
                     </div>
                   ) : (
-                    /* View Mode */
                     <>
-                      {/* Scripture Section */}
                       <div className="group">
                         <div className="flex items-center mb-3">
                           <div className="w-8 h-8 bg-gradient-to-br from-amber-100 to-amber-200 rounded-full flex items-center justify-center mr-3">
@@ -707,7 +691,6 @@ export default function ViewEntries() {
                         </div>
                       </div>
 
-                      {/* Reflection Section */}
                       <div className="group">
                         <div className="flex items-center mb-3">
                           <div className="w-8 h-8 bg-gradient-to-br from-rose-100 to-rose-200 rounded-full flex items-center justify-center mr-3">
@@ -722,7 +705,6 @@ export default function ViewEntries() {
                         </div>
                       </div>
 
-                      {/* Prayer Section */}
                       <div className="group">
                         <div className="flex items-center mb-3">
                           <div className="w-8 h-8 bg-gradient-to-br from-orange-100 to-orange-200 rounded-full flex items-center justify-center mr-3">
@@ -744,7 +726,6 @@ export default function ViewEntries() {
           ))}
         </div>
 
-        {/* No Results Message */}
         {filteredEntries.length === 0 && entries.length > 0 && (
           <div className="text-center py-12">
             <Search className="w-12 h-12 text-gray-400 mx-auto mb-4" />
@@ -762,14 +743,12 @@ export default function ViewEntries() {
           </div>
         )}
 
-        {/* Inspirational Quote */}
         <div className="mt-12 text-center">
           <p className="text-gray-500/80 italic text-sm font-light">
             "Your word is a lamp for my feet, a light on my path." — Psalm 119:105
           </p>
         </div>
 
-        {/* Delete Confirmation Modal */}
         {deleteConfirmation && (
           <div className="fixed inset-0 bg-black/50 flex items-center justify-center z-50 p-4">
             <div className="bg-white rounded-3xl shadow-2xl max-w-md w-full p-8">
